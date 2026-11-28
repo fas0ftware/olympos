@@ -1,0 +1,14 @@
+[Unit]
+Description=Olympos: the status page on http://127.0.0.1:8746 (Galatea reads it too)
+After=network-online.target
+
+[Service]
+# Edit to where your checkout is (the settings file is found next to it).
+WorkingDirectory=%h/projects/olympos
+ExecStart=/usr/bin/python3 -m olympos serve
+Restart=on-failure
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=default.target

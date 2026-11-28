@@ -73,6 +73,15 @@ python -m olympos serve                 # the page
 python -m olympos json                  # everything as JSON, for scripts
 ```
 
+To keep the page running (and readable by [Galatea](https://github.com/fas0ftware/galatea), who
+answers questions from it):
+
+```bash
+cp contrib/systemd/olympos.service ~/.config/systemd/user/
+$EDITOR ~/.config/systemd/user/olympos.service           # WorkingDirectory = your checkout
+systemctl --user daemon-reload && systemctl --user enable --now olympos.service
+```
+
 `python -m olympos` exits with 0 when everything is fine, 1 for warnings and 3 for
 problems, so it can drive a status-bar indicator or a cron mail.
 
