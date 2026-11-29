@@ -116,6 +116,13 @@ def snapshot(now: datetime | None = None) -> dict:
                         "priority": "urgent", "decision": "deliver", "repeats": 3},
                        {"ts": now.timestamp() - 3000, "topic": "themis", "title": "Themis [HIGH] usb keyboard",
                         "priority": "high", "decision": "deliver", "repeats": 0}]}
+    chronos = {"version": "0.3.0", "time": _iso(now, minutes=12), "today": now.astimezone().date().isoformat(),
+               "today_commits": 3, "streak": {"current": 9, "today_done": True, "longest": 14}, "age_s": 720,
+               "this_week": {"commits": 21, "active_days": 5, "repos": 6,
+                             "top": [{"repo": "olympos", "commits": 7}, {"repo": "cerberus", "commits": 5},
+                                     {"repo": "mnemosyne", "commits": 4}]},
+               "last_week": {"commits": 14, "active_days": 6, "repos": 5, "top": []},
+               "last_7_days": [2, 0, 5, 4, 6, 1, 3]}
     hestia = {"version": "0.1.0", "time": _iso(now, minutes=7), "status": "warn", "age_s": 420,
               "counts": {"ok": 6, "unknown": 0, "warn": 2, "bad": 0},
               "checks": [
@@ -146,7 +153,7 @@ def snapshot(now: datetime | None = None) -> dict:
     local = {"projects": projects, "units": units, "backups": backups, "cerberus": cerberus, "cerberus_error": None,
              "pythia": pythia, "pythia_configured": True, "aegis": aegis, "aegis_configured": True,
              "themis": themis, "themis_configured": True, "hestia": hestia, "hestia_configured": True,
-             "iris": iris, "iris_configured": True,
+             "iris": iris, "iris_configured": True, "chronos": chronos, "chronos_configured": True,
              "disks": disks, "errors": []}
     remote = {"repos": repos, "sites": sites, "errors": [], "at": _iso(now, minutes=2)}
     return build(s, local, remote, now)
@@ -177,6 +184,7 @@ def history(days: float = 7, now: datetime | None = None) -> list[dict]:
             "aegis_score": 61 if i / 4 > 72 else 74,
             "hestia_problems": 2,
             "iris_messages_24h": 24 if i < 96 else 9,
+            "commit_streak": max(0, 9 - i // 96),
             "themis_events_24h": 4 if i < 8 else 1,       # the BadUSB alert was in the last two hours     # the firewall was switched on three days ago
         })
     return out

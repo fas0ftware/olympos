@@ -67,3 +67,6 @@
   .top { padding: .7rem 1rem; }
 }
 .projects td.stale { color: var(--warn); }
+.week7 { display: flex; align-items: flex-end; gap: 4px; height: 2.4rem; margin: .1rem 0 .55rem; }
+.week7__bar { flex: 1 1 0; border-radius: 3px 3px 1px 1px; background: var(--accent); }
+.week7__bar--zero { background: var(--panel-2); }

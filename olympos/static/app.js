@@ -229,6 +229,38 @@ function renderIris(s) {
   $("#iris").replaceChildren(head, tally, ...rows);
 }
 
+function renderChronos(s) {
+  $("#chronos-panel").hidden = !s.chronos_configured;
+  if (!s.chronos_configured) return;
+  const c = s.chronos;
+  if (!c) {
+    $("#chronos").replaceChildren(el("p", { class: "muted" }, "No status saved yet: run chronos status --save."));
+    return;
+  }
+  const st = c.streak || {};
+  const head = el("div", { class: "item__head" }, el("span", { class: "muted" }, `Chronos ${c.version} · ${ago(c.time)}`),
+    badge(st.today_done ? `${c.today_commits} today` : st.current ? "none today yet" : "no streak",
+      st.today_done ? "good" : st.current ? "warn" : "muted"));
+  const tw = c.this_week || {}, lw = c.last_week || {};
+  const diff = tw.commits - lw.commits;
+  const max = Math.max(1, ...(c.last_7_days || []));
+  const bars = el("div", { class: "week7", role: "img", "aria-label": `commits on the last 7 days: ${(c.last_7_days || []).join(", ")}` },
+    ...(c.last_7_days || []).map((n) => {
+      const b = el("span", { class: n ? "week7__bar" : "week7__bar week7__bar--zero", title: `${n}` });
+      b.style.height = `${Math.max(8, Math.round((n / max) * 100))}%`;
+      return b;
+    }));
+  const rows = [
+    item(`${st.current || 0}-day streak`, el("span", { class: "muted" }, `longest ${st.longest || 0}`),
+      st.current && !st.today_done ? "No commit yet today: one before midnight keeps it going." : "Last 7 days:"),
+    bars,
+    item(`This week: ${tw.commits || 0} commits`, badge(diff >= 0 ? `+${diff}` : String(diff), diff >= 0 ? "good" : "warn"),
+      `${tw.active_days || 0} active days · ${tw.repos || 0} projects · last week ${lw.commits || 0}` +
+      ((tw.top || []).length ? ` · most: ${tw.top.map((r) => `${r.repo} ${r.commits}`).join(", ")}` : "")),
+  ];
+  $("#chronos").replaceChildren(head, ...rows);
+}
+
 function renderHestia(s) {
   $("#hestia-panel").hidden = !s.hestia_configured;
   if (!s.hestia_configured) return;
@@ -306,6 +338,7 @@ const SERIES = [
   ["disk_max_percent", "fullest disk (%)", (v) => (v == null ? "–" : `${v}%`), null],
   ["pythia_blocked_24h", "DNS blocked (24 h)", (v) => (v == null ? "–" : String(v)), null],
   ["iris_messages_24h", "notifications (24 h)", (v) => (v == null ? "–" : String(v)), null],
+  ["commit_streak", "commit streak (days)", (v) => (v == null ? "–" : String(v)), null],
   ["hestia_problems", "laptop health checks not ok", (v) => (v == null ? "–" : String(v)), null],
   ["themis_events_24h", "laptop events (24 h, medium+)", (v) => (v == null ? "–" : String(v)), null],
   ["aegis_score", "laptop security score", (v) => (v == null ? "–" : `${v}/100`), null],
@@ -362,6 +395,7 @@ function render(s) {
   renderBackups(s);
   renderCerberus(s);
   renderPythia(s);
+  renderChronos(s);
   renderIris(s);
   renderHestia(s);
   renderThemis(s);
