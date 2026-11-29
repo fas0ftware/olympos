@@ -53,6 +53,7 @@ versions and roadmaps, on a made-up machine (paths, times, backups and network a
 | **Laptop events** | Themis's status file (`themis scan --save`, every 5 minutes from its timer) | the last 24 hours of failed logins, sudo misuse, SSH, brute force, new USB devices (a new *keyboard* is BadUSB) and services that ran for the first time; high events are problems, medium ones a warning, a warning when Themis has not written for 30 minutes. Event texts are capped again on reading |
 | **Laptop health** | Hestia's status file (`hestia check --save`, every 15 minutes from its timer) | disk space and I/O errors, temperatures, battery wear, wireless-device batteries, memory, load, failed system and user services, a pending restart: a *bad* check is a problem, a *warn* one a warning, under the check's own title; a warning when Hestia has not written for an hour. At most five details per check are read, capped |
 | **Notifications** | Iris's status file (its service rewrites it every minute) | messages in 24 hours and what happened to them (sent, held for the morning digest, stored only), the newest titles; messages that could not be delivered are a warning, and so is a status file that stopped changing |
+| **Commits** | [Chronos](https://github.com/fas0ftware/chronos)'s status file (`chronos status --save`, every 30 minutes from its timer) | the commit streak and the longest one, commits on each of the last 7 days, this week against last week with the three busiest projects; a note in the evening while today has no commit yet (Chronos opens the Iris task for that itself), a warning when the file is more than 90 minutes old. Counts and project names only, never commit messages |
 | **Disks** | `statvfs` | free space, or "not mounted" for an unplugged backup disk |
 | **Websites** | an HTTP `HEAD` | status code and response time |
 
@@ -253,7 +254,7 @@ olympos/
   config.py     olympos.toml
   projects.py   local git repositories: version, language, state, roadmap, stage
   github.py     one GraphQL query per owner via gh
-  systems.py    systemd units, Mnemosyne, Cerberus, Pythia, Aegis, Themis, Hestia, Iris, disks, websites
+  systems.py    systemd units, Mnemosyne, Cerberus, Pythia, Aegis, Themis, Hestia, Iris, Chronos, disks, websites
   health.py     findings and the overall level
   state.py      caching; GitHub and sites refreshed in the background
   demo.py       fictional data for screenshots
@@ -274,6 +275,7 @@ olympos/
 - ~~Laptop health from Hestia.~~ Done in 0.7: bad and warning checks as findings, a panel, checks not ok in the history.
 - ~~Notifications from Iris.~~ Done in 0.8: undelivered messages as a warning, a panel, messages per day in the history.
 - ~~Tasks: what to do about each finding, sent to Iris.~~ Done in 0.9.
+- ~~Commits from Chronos.~~ Done in 0.10: streak, last 7 days and this week in a panel, the streak in the history.
 - Coverage per project. None of the projects publishes a coverage number yet; this waits until
   their CI does (for example a `coverage.json` artifact).
 
