@@ -620,3 +620,42 @@ def test_tasks_config():
     for bad in ({"tasks": {"iris": "http://10.0.0.2:8090"}}, {"tasks": {"lang": "de"}}):
         with pytest.raises(config.ConfigError):
             config.parse(bad)
+
+
+def test_chronos_status_and_rules(tmp_path):
+    evening = datetime(2026, 11, 29, 21, 0).astimezone()      # local time, as the rule reads it
+    morning = evening.replace(hour=9)
+    assert health.chronos(None, False, 90, evening) == []
+    assert health.chronos(None, True, 90, evening)[0].text.startswith("no status saved yet")
+    f = tmp_path / "status.json"
+    f.write_text(json.dumps({"version": "0.3.0", "time": "2026-11-29T20:30:00+03:00", "today": "2026-11-29",
+                             "today_commits": 0, "streak": {"current": 6, "today_done": False, "longest": True},
+                             "this_week": {"commits": 12, "active_days": 5, "repos": 4,
+                                           "top": [{"repo": "r" * 90, "commits": 5}, "junk", {"repo": "b", "commits": -3},
+                                                   {"repo": "c"}, {"repo": "d", "commits": 1}]},
+                             "last_week": "nonsense", "last_7_days": [1, 2, "x", 0, 4, 1, 0, 9],
+                             "recent": [{"subject": "secret message"}]}))
+    st = systems.chronos(f)
+    assert st["streak"] == {"current": 6, "today_done": False, "longest": 0}
+    assert [r["commits"] for r in st["this_week"]["top"]] == [5, 0, 0] and len(st["this_week"]["top"][0]["repo"]) == 40
+    assert st["last_week"]["commits"] == 0 and st["last_7_days"] == [1, 2, 0, 0, 4, 1, 0]
+    assert "recent" not in st and "secret" not in json.dumps(st)
+    got = [(x.level, x.text) for x in health.chronos(st, True, 90, evening)]
+    assert got == [("info", "no commit yet today: the 6-day streak ends at midnight")]
+    assert health.chronos(st, True, 90, morning) == []
+    assert health.chronos({**st, "streak": {**st["streak"], "today_done": True}}, True, 90, evening) == []
+    assert health.chronos({**st, "today": "2026-11-28"}, True, 90, evening) == []
+    stale = health.chronos({**st, "age_s": 3 * 3600}, True, 90, evening)
+    assert [(x.level, x.text[:20]) for x in stale] == [("warn", "status is 3 h old: i")]
+    from olympos import tasks
+    [t] = tasks.from_findings([x.to_dict() for x in stale], "tr")
+    assert t["id"] == "chronos:status" and t["title"] == "Chronos güncellenmiyor"
+    assert tasks.from_findings([x.to_dict() for x in health.chronos(st, True, 90, evening)]) == []
+    assert systems.chronos(tmp_path / "missing.json") is None
+    f.write_text('{"version": "x"}')
+    with pytest.raises(RuntimeError):
+        systems.chronos(f)
+    assert config.parse({}).chronos_status is None
+    assert config.parse({"chronos": {"max_age_minutes": 30}}).chronos_max_age_minutes == 30.0
+    assert history.sample(demo.snapshot(NOW), NOW)["commit_streak"] == 9
+    assert demo.snapshot(NOW)["chronos_configured"] is True
