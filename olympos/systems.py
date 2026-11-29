@@ -261,6 +261,40 @@ def iris(status_file: Path) -> dict | None:
             "undelivered": num("undelivered"), "decisions": decisions, "recent": recent[:10], "age_s": int(age)}
 
 
+def chronos(status_file: Path) -> dict | None:
+    """Chronos's commit streak, today and this week (counts and capped project names only).
+    None before the first `chronos status --save`."""
+    try:
+        data = json.loads(status_file.read_text())
+        age = time.time() - status_file.stat().st_mtime
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(f"{status_file}: {exc}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("streak"), dict):
+        raise RuntimeError(f"{status_file}: not a Chronos status file")
+
+    def num(v):
+        return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+
+    def week(w):
+        w = w if isinstance(w, dict) else {}
+        top = [{"repo": str(r.get("repo") or "")[:40], "commits": num(r.get("commits"))}
+               for r in (w.get("top") or []) if isinstance(r, dict)][:3]
+        return {"commits": num(w.get("commits")), "active_days": num(w.get("active_days")),
+                "repos": num(w.get("repos")), "top": top}
+
+    st = data["streak"]
+    last7 = data.get("last_7_days")
+    return {"version": data.get("version"), "time": data.get("time"), "today": str(data.get("today") or "")[:10],
+            "today_commits": num(data.get("today_commits")),
+            "streak": {"current": num(st.get("current")), "today_done": st.get("today_done") is True,
+                       "longest": num(st.get("longest"))},
+            "this_week": week(data.get("this_week")), "last_week": week(data.get("last_week")),
+            "last_7_days": [num(v) for v in last7][:7] if isinstance(last7, list) else [],
+            "age_s": int(age)}
+
+
 HESTIA_STATUS = ("ok", "unknown", "warn", "bad")
 
 

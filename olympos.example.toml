@@ -40,6 +40,12 @@ check_max_age_days = 3     # data should be re-verified at least this often
 # status_file = "~/.local/state/iris/status.json"
 # max_age_minutes = 10
 
+[chronos]
+# Chronos's status file (chronos status --save, every 30 minutes from chronos-status.timer); remove
+# this section if you do not run Chronos. A warning when it has not been written for max_age_minutes.
+# status_file = "~/.local/state/chronos/status.json"
+# max_age_minutes = 90
+
 [hestia]
 # Hestia's status file (hestia check --save, every 15 minutes from its timer); remove this
 # section if you do not run Hestia. A warning when it has not been written for max_age_minutes.

@@ -44,6 +44,8 @@ class Settings:
     hestia_max_age_minutes: float = 60.0
     iris_status: Path | None = None     # Iris's status file; None = not watched
     iris_max_age_minutes: float = 10.0
+    chronos_status: Path | None = None  # Chronos's status file; None = not watched
+    chronos_max_age_minutes: float = 90.0
     disks: list[Path] = field(default_factory=list)
     disk_warn_percent: int = 85
     sites: list[Site] = field(default_factory=list)
@@ -112,6 +114,10 @@ def parse(raw: dict) -> Settings:
     if ir:
         s.iris_status = Path(ir.get("status_file", "~/.local/state/iris/status.json")).expanduser()
         s.iris_max_age_minutes = float(ir.get("max_age_minutes", s.iris_max_age_minutes))
+    ch = raw.get("chronos", {})
+    if ch:
+        s.chronos_status = Path(ch.get("status_file", "~/.local/state/chronos/status.json")).expanduser()
+        s.chronos_max_age_minutes = float(ch.get("max_age_minutes", s.chronos_max_age_minutes))
     he = raw.get("hestia", {})
     if he:
         s.hestia_status = Path(he.get("status_file", "~/.local/state/hestia/status.json")).expanduser()
