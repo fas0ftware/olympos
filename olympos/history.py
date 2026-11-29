@@ -48,6 +48,7 @@ def sample(snap: dict, now: datetime | None = None) -> dict:
     th = snap.get("themis") or {}
     he = snap.get("hestia") or {}
     ir = snap.get("iris") or {}
+    ch = snap.get("chronos") or {}
     return {
         "t": now.isoformat(timespec="seconds"),
         "level": snap["level"],
@@ -66,6 +67,7 @@ def sample(snap: dict, now: datetime | None = None) -> dict:
         "pythia_blocked_24h": py.get("blocked_24h"),
         "aegis_score": ae.get("score"),
         "iris_messages_24h": ir.get("messages_24h"),
+        "commit_streak": (ch.get("streak") or {}).get("current"),
         "hestia_problems": (sum(1 for c in he["checks"] if c["status"] in ("warn", "bad"))
                             if he.get("checks") is not None else None),
         "themis_events_24h": (sum(v for k, v in th["counts"].items() if k in ("medium", "high", "critical"))

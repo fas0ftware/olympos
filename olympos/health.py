@@ -201,6 +201,27 @@ def iris(status: dict | None, configured: bool, max_age_minutes: float) -> list[
     return out
 
 
+def chronos(status: dict | None, configured: bool, max_age_minutes: float, now: datetime) -> list[Finding]:
+    """A status file that stopped changing is a warning. A streak at risk in the evening is only a
+    note: Chronos itself opens the Iris task for it, so it must not become a second one here."""
+    if not configured:
+        return []
+    if status is None:
+        return [Finding("warn", "commits", "Chronos", "no status saved yet (chronos status --save)")]
+    out = []
+    if status.get("age_s", 0) > max_age_minutes * 60:
+        out.append(Finding("warn", "commits", "Chronos", f"status is {human_age(status['age_s'] / 3600)} old: "
+                                                          "is chronos-status.timer running?"))
+        return out
+    local = now.astimezone()
+    st = status.get("streak") or {}
+    if (status.get("today") == local.date().isoformat() and local.hour >= 20
+            and st.get("current") and not st.get("today_done")):
+        out.append(Finding("info", "commits", "Chronos", f"no commit yet today: the {st['current']}-day streak "
+                                                          "ends at midnight"))
+    return out
+
+
 def hestia(status: dict | None, configured: bool, max_age_minutes: float) -> list[Finding]:
     """Each bad check is a problem and each warning a warning, under the check's own title."""
     if not configured:

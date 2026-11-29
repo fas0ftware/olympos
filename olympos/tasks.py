@@ -173,6 +173,9 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
             return task("health:hestia", t("Hestia is not checking", "Hestia kontrol yapmıyor"), text,
                         "systemctl --user status hestia.timer")
         return task(f"health:{_slug(subj)}", f"{subj}: {text}", priority=urgent)
+    if area == "commits":
+        return task("chronos:status", t("Chronos is not updating", "Chronos güncellenmiyor"), text,
+                    "systemctl --user status chronos-status.timer", priority="low")
     if area == "notifications":
         return task(f"iris:{_slug(text)}", f"Iris: {text}", command="systemctl --user status iris.service")
     if area == "disk":

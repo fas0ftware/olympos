@@ -102,6 +102,12 @@ class State:
                 iris = systems.iris(self.s.iris_status)
             except RuntimeError as exc:
                 errors.append(f"Iris: {exc}")
+        chronos = None
+        if self.s.chronos_status:
+            try:
+                chronos = systems.chronos(self.s.chronos_status)
+            except RuntimeError as exc:
+                errors.append(f"Chronos: {exc}")
         hestia = None
         if self.s.hestia_status:
             try:
@@ -120,6 +126,7 @@ class State:
                 "themis": themis, "themis_configured": bool(self.s.themis_status),
                 "hestia": hestia, "hestia_configured": bool(self.s.hestia_status),
                 "iris": iris, "iris_configured": bool(self.s.iris_status),
+                "chronos": chronos, "chronos_configured": bool(self.s.chronos_status),
                 "cerberus_error": cerberus_error, "disks": [d.to_dict() for d in systems.disks(self.s.disks)],
                 "errors": errors}
 
@@ -155,6 +162,7 @@ def build(s: Settings, local: dict, remote: dict, now: datetime | None = None) -
         + health.pythia(local.get("pythia"), local.get("pythia_configured", False))
         + health.aegis(local.get("aegis"), local.get("aegis_configured", False), s.aegis_max_age_days)
         + health.iris(local.get("iris"), local.get("iris_configured", False), s.iris_max_age_minutes)
+        + health.chronos(local.get("chronos"), local.get("chronos_configured", False), s.chronos_max_age_minutes, now)
         + health.hestia(local.get("hestia"), local.get("hestia_configured", False), s.hestia_max_age_minutes)
         + health.themis(local.get("themis"), local.get("themis_configured", False), s.themis_max_age_minutes)
         + health.disks(local["disks"], s.disk_warn_percent)
@@ -195,6 +203,8 @@ def build(s: Settings, local: dict, remote: dict, now: datetime | None = None) -
         "hestia": local.get("hestia"),
         "iris": local.get("iris"),
         "iris_configured": local.get("iris_configured", False),
+        "chronos": local.get("chronos"),
+        "chronos_configured": local.get("chronos_configured", False),
         "hestia_configured": local.get("hestia_configured", False),
         "themis_configured": local.get("themis_configured", False),
         "disks": local["disks"],
