@@ -286,13 +286,20 @@ def chronos(status_file: Path) -> dict | None:
 
     st = data["streak"]
     last7 = data.get("last_7_days")
+    g = data.get("goal")
+    goal = None
+    if isinstance(g, dict) and 1 <= num(g.get("target")) <= 7:
+        goal = {"target": g["target"], "active_days": min(7, num(g.get("active_days"))),
+                "met": g.get("met") is True, "needed": min(7, num(g.get("needed"))),
+                "reachable": g.get("reachable") is True, "weeks_met": num(g.get("weeks_met")),
+                "weeks_streak": num(g.get("weeks_streak"))}
     return {"version": data.get("version"), "time": data.get("time"), "today": str(data.get("today") or "")[:10],
             "today_commits": num(data.get("today_commits")),
             "streak": {"current": num(st.get("current")), "today_done": st.get("today_done") is True,
                        "longest": num(st.get("longest"))},
             "this_week": week(data.get("this_week")), "last_week": week(data.get("last_week")),
             "last_7_days": [num(v) for v in last7][:7] if isinstance(last7, list) else [],
-            "age_s": int(age)}
+            "goal": goal, "age_s": int(age)}
 
 
 HESTIA_STATUS = ("ok", "unknown", "warn", "bad")

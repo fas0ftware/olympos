@@ -659,3 +659,17 @@ def test_chronos_status_and_rules(tmp_path):
     assert config.parse({"chronos": {"max_age_minutes": 30}}).chronos_max_age_minutes == 30.0
     assert history.sample(demo.snapshot(NOW), NOW)["commit_streak"] == 9
     assert demo.snapshot(NOW)["chronos_configured"] is True
+
+
+def test_chronos_goal_is_checked(tmp_path):
+    f = tmp_path / "status.json"
+    base = {"version": "0.4.0", "today": "2026-11-30", "streak": {"current": 1}}
+    f.write_text(json.dumps({**base, "goal": {"target": 5, "active_days": 99, "met": "yes", "needed": 2,
+                                              "reachable": True, "weeks_met": 9, "weeks_streak": 3}}))
+    g = systems.chronos(f)["goal"]
+    assert g == {"target": 5, "active_days": 7, "met": False, "needed": 2, "reachable": True,
+                 "weeks_met": 9, "weeks_streak": 3}
+    for bad in ({"target": 0}, {"target": 9}, {"target": True}, "x"):
+        f.write_text(json.dumps({**base, "goal": bad}))
+        assert systems.chronos(f)["goal"] is None
+    assert demo.snapshot(NOW)["chronos"]["goal"]["target"] == 5

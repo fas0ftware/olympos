@@ -258,6 +258,12 @@ function renderChronos(s) {
       `${tw.active_days || 0} active days · ${tw.repos || 0} projects · last week ${lw.commits || 0}` +
       ((tw.top || []).length ? ` · most: ${tw.top.map((r) => `${r.repo} ${r.commits}`).join(", ")}` : "")),
   ];
+  const g = c.goal;
+  if (g) {
+    rows.push(item(`Weekly goal: ${g.active_days}/${g.target} active days`,
+      badge(g.met ? "met" : g.reachable ? `${g.needed} to go` : "out of reach", g.met ? "good" : g.reachable ? "warn" : "muted"),
+      `met in ${g.weeks_met} of the last 12 weeks` + (g.weeks_streak > 1 ? ` · ${g.weeks_streak} in a row` : "")));
+  }
   $("#chronos").replaceChildren(head, ...rows);
 }
 

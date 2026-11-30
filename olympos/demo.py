@@ -122,7 +122,9 @@ def snapshot(now: datetime | None = None) -> dict:
                              "top": [{"repo": "olympos", "commits": 7}, {"repo": "cerberus", "commits": 5},
                                      {"repo": "mnemosyne", "commits": 4}]},
                "last_week": {"commits": 14, "active_days": 6, "repos": 5, "top": []},
-               "last_7_days": [2, 0, 5, 4, 6, 1, 3]}
+               "last_7_days": [2, 0, 5, 4, 6, 1, 3],
+               "goal": {"target": 5, "active_days": 4, "met": False, "needed": 1, "reachable": True,
+                        "weeks_met": 10, "weeks_streak": 6}}
     hestia = {"version": "0.1.0", "time": _iso(now, minutes=7), "status": "warn", "age_s": 420,
               "counts": {"ok": 6, "unknown": 0, "warn": 2, "bad": 0},
               "checks": [
