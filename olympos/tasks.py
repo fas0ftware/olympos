@@ -79,8 +79,11 @@ def _security(f: dict, t: _T) -> dict | None:
     if subj == "Aegis":
         if "old" in text or "no audit" in text:
             return task("aegis:run", t("Run the security check", "Güvenlik denetimini çalıştır"),
-                        t("The last saved audit is too old.", "Son kaydedilen denetim çok eski."),
-                        "systemctl --user start aegis.service || python3 -m aegis check --save", why=text)
+                        t("The last saved audit is too old. If it keeps happening, the daily timer is not "
+                          "on: copy contrib/systemd/aegis.timer to ~/.config/systemd/user/ and enable it.",
+                          "Son kaydedilen denetim çok eski. Tekrar ediyorsa günlük zamanlayıcı kapalı: "
+                          "contrib/systemd/aegis.timer dosyasını ~/.config/systemd/user/ içine kopyalayıp aç."),
+                        "systemctl --user start aegis.service; systemctl --user enable --now aegis.timer", why=text)
         return None
     if subj == "Themis":
         if "old" in text or "no scan" in text:
