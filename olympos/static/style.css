@@ -1,5 +1,4 @@
 :root { --accent: #e3b341; }
-@media (prefers-color-scheme: light) { :root { --accent: #9a6b00; } }
 
 .brand #level { margin-left: .4rem; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
@@ -15,7 +14,7 @@
 .stat__sub { color: var(--muted); font-size: .8rem; margin-top: .15rem; }
 
 .findings { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
-.findings li { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; overflow-wrap: anywhere; padding: .45rem .6rem; border-radius: 9px; background: var(--panel-2); }
+.findings li { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; overflow-wrap: anywhere; padding: .45rem .6rem; border-radius: 3px; background: var(--panel-2); }
 .findings .subject { font-weight: 600; }
 .findings .area { color: var(--muted); font: 12px var(--mono); min-width: 4.5rem; }
 .findings .all-good { background: none; color: var(--good); }
@@ -54,7 +53,7 @@
 .item__head { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
 .item__title { font-weight: 600; overflow-wrap: anywhere; }   /* break long paths, but sentences at spaces */
 .item__body { color: var(--muted); font-size: .84rem; margin-top: .15rem; }
-.bar { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin-top: .35rem; }
+.bar { height: 8px; border-radius: 2px; background: var(--panel-2); overflow: hidden; margin-top: .35rem; }
 .bar > span { display: block; height: 100%; background: var(--good); }
 .bar > span.warn { background: var(--warn); }
 .bar > span.bad { background: var(--bad); }
