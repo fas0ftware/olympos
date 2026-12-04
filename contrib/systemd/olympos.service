@@ -6,8 +6,10 @@ After=network-online.target
 # Edit to where your checkout is (the settings file is found next to it).
 WorkingDirectory=%h/projects/olympos
 ExecStart=/usr/bin/python3 -m olympos serve
-Restart=on-failure
-RestartSec=10
+# On a drive that mounts after login, do not add ConditionPathIsDirectory=:
+# a failed condition skips the unit once and systemd never tries again.
+Restart=always
+RestartSec=20
 Nice=10
 
 [Install]
