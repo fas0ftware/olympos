@@ -591,6 +591,11 @@ def test_findings_become_tasks_with_stable_ids():
     assert out["aegis:firewall"]["title"] == "Güvenlik duvarını aç"
     assert out["project:olympos:push"]["command"] == "git -C '/src/olympos' push"
     assert out["backup:backup"]["priority"] == "high"
+    # Hestia's Mounts check: a missing data drive is urgent
+    m = tasks.from_findings([{"level": "bad", "area": "health", "subject": "Mounts",
+                              "text": "/run/media/me/Z: not mounted"}], "tr")[0]
+    assert (m["id"], m["priority"], m["command"]) == ("health:mounts", "high", "lsblk -f")
+    assert m["title"] == "Bir disk bağlı değil" and m["action"].startswith("/run/media/me/Z: not mounted. Diski tak")
     # the count changes, the id does not
     again = tasks.from_findings([{**f[1], "text": "4 risky port(s) open on the network"}], "en")
     assert again[0]["id"] == "network:risky-ports" and again[0]["title"] == "Close risky ports on the network"

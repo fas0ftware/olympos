@@ -161,6 +161,13 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
             return task("health:disk-errors", t("Check the disk that had errors", "Hata veren diski kontrol et"),
                         t(f"{text}.", f"{text}. Önce kabloyu/bağlantıyı kontrol et."),
                         f"sudo smartctl -a /dev/{dev.group(1)}" if dev else "sudo smartctl -a /dev/sdX")
+        if subj == "Mounts":
+            return task("health:mounts", t("A drive is not mounted", "Bir disk bağlı değil"),
+                        t(f"{text}. Plug it in; if it still will not mount, check the filesystem "
+                          "(NTFS: chkdsk on Windows, or ntfsfix -d as a stopgap).",
+                          f"{text}. Diski tak; yine bağlanmazsa dosya sistemini kontrol et "
+                          "(NTFS: Windows'ta chkdsk, geçici çözüm ntfsfix -d)."),
+                        "lsblk -f", "high")
         if subj in ("Failed services", "Services"):
             return task("health:services", t("Some services failed", "Bazı servisler hata verdi"), text,
                         "systemctl --failed; systemctl --user --failed", urgent)

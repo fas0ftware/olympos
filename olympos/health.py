@@ -234,7 +234,7 @@ def hestia(status: dict | None, configured: bool, max_age_minutes: float) -> lis
     for c in status.get("checks") or []:
         if c.get("status") in ("bad", "warn"):
             text = c.get("summary") or c["status"]
-            if c.get("details") and c.get("id") in ("services", "disk-errors", "device-batteries"):
+            if c.get("details") and c.get("id") in ("services", "disk-errors", "device-batteries", "mounts"):
                 text += ": " + "; ".join(c["details"][:3])
             out.append(Finding("bad" if c["status"] == "bad" else "warn", "health", c.get("title") or "?", text))
     return out
