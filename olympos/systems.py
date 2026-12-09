@@ -203,6 +203,10 @@ def aegis(status_file: Path) -> dict | None:
 SEVERITY_RANK = ("info", "low", "medium", "high", "critical")
 
 
+def _count(v) -> int | None:
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+
+
 def themis(status_file: Path) -> dict | None:
     """Themis's last scan: verdict, counts and the newest events (Themis already reduced their
     text to capped printable ASCII; it is capped again here). None before the first --save."""
@@ -225,7 +229,9 @@ def themis(status_file: Path) -> dict | None:
             "verdict": data.get("verdict") if data.get("verdict") in ("quiet", "watch", "alert") else None,
             "level": data.get("level") if data.get("level") in SEVERITY_RANK else None,
             "counts": {k: v for k, v in counts.items() if k in SEVERITY_RANK and isinstance(v, int)},
-            "recent": recent[:10], "known_usb": data.get("known_usb"), "known_services": data.get("known_services"),
+            "recent": recent[:10], "known_usb": _count(data.get("known_usb")),
+            "trusted_usb": _count(data.get("trusted_usb")),     # Themis 0.4+; None before
+            "known_services": _count(data.get("known_services")),
             "age_s": int(age)}
 
 

@@ -378,8 +378,9 @@ def test_themis_status_and_rules(tmp_path):
                                          "message": "m" * 500},
                                         {"kind": "usb_keyboard", "severity": "high", "message": "BadUSB"},
                                         {"kind": "x", "severity": "nonsense", "message": "dropped"}, "junk"],
-                             "known_usb": 6, "known_services": 123}))
+                             "known_usb": 6, "trusted_usb": 2, "known_services": "many"}))
     st = systems.themis(f)
+    assert (st["known_usb"], st["trusted_usb"], st["known_services"]) == (6, 2, None)
     assert st["counts"] == {"low": 1, "medium": 2, "high": 4} and len(st["recent"]) == 2
     assert len(st["recent"][0]["message"]) == 300 and st["verdict"] == "alert"
     got = [(x.level, x.text) for x in health.themis(st, True, 30)]
@@ -596,6 +597,13 @@ def test_findings_become_tasks_with_stable_ids():
                               "text": "/run/media/me/Z: not mounted"}], "tr")[0]
     assert (m["id"], m["priority"], m["command"]) == ("health:mounts", "high", "lsblk -f")
     assert m["title"] == "Bir disk bağlı değil" and m["action"].startswith("/run/media/me/Z: not mounted. Diski tak")
+    # Themis 0.4: a device copying a trusted one gets its own task
+    lk = tasks.from_findings([{"level": "bad", "area": "security", "subject": "Themis",
+                               "text": 'A USB device with the same ids as your trusted "desk keyboard" but another '
+                                       "serial number: USB Keyboard (046d:c31c). If you did not just plug in a "
+                                       "second one, unplug it."}], "tr")[0]
+    assert lk["id"].startswith("themis:lookalike:") and lk["priority"] == "high"
+    assert lk["title"] == "Bir USB cihazı güvendiğin birini taklit ediyor" and "themis trust" in lk["action"]
     # the count changes, the id does not
     again = tasks.from_findings([{**f[1], "text": "4 risky port(s) open on the network"}], "en")
     assert again[0]["id"] == "network:risky-ports" and again[0]["title"] == "Close risky ports on the network"

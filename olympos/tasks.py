@@ -90,6 +90,15 @@ def _security(f: dict, t: _T) -> dict | None:
             return task("themis:run", t("Themis is not scanning", "Themis tarama yapmıyor"),
                         t("Check its timer.", "Zamanlayıcısını kontrol et."),
                         "systemctl --user status themis.timer themis.service", why=text)
+        if "same ids as your trusted" in text:   # Themis 0.4 usb_lookalike
+            return task(f"themis:lookalike:{_slug(text)}", t("A USB device copies a trusted one",
+                                                            "Bir USB cihazı güvendiğin birini taklit ediyor"),
+                        t("If you did not just plug in a second one of the same model, unplug it now. If it is "
+                          "yours, trust it too: themis known usb, then themis trust.",
+                          "Aynı modelden ikinci bir cihaz takmadıysan hemen çıkar. Seninse onu da güvenilir "
+                          "yap: themis known usb, sonra themis trust."),
+                        priority="high" if f["level"] == "bad" else "default", why=text,
+                        link="http://127.0.0.1:8093/")
         if f["level"] == "bad":
             return task(f"themis:event:{_slug(text)}", t("Look at a security event", "Bir güvenlik olayına bak"),
                         text, priority="high", link="http://127.0.0.1:8093/")

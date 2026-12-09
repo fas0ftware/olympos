@@ -297,7 +297,8 @@ function renderThemis(s) {
     badge(t.verdict || "unknown", cls));
   const tally = el("p", { class: "muted" },
     `24 h: ${(n.high ?? 0) + (n.critical ?? 0)} high · ${n.medium ?? 0} medium · ${n.low ?? 0} low · ` +
-    `${t.known_usb ?? "?"} USB devices and ${t.known_services ?? "?"} services known`);
+    `${t.known_usb ?? "?"} USB devices${t.trusted_usb != null ? ` (${t.trusted_usb} trusted)` : ""} and ` +
+    `${t.known_services ?? "?"} services known`);
   const sevCls = { critical: "bad", high: "bad", medium: "warn", low: "good", info: "good" };
   const recent = (t.recent || []).slice(0, 6).map((e) => item(e.message, badge(e.severity, sevCls[e.severity] || "warn"), `${e.kind} · ${ago(e.time)}`));
   if (!recent.length) recent.push(el("p", { class: "muted" }, "Nothing in the last 24 hours."));

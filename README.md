@@ -1,7 +1,7 @@
 # Olympos
 
 [![CI](https://github.com/fas0ftware/olympos/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/olympos/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.10.2-blue)
+![Version](https://img.shields.io/badge/version-0.10.3-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
@@ -50,7 +50,7 @@ versions and roadmaps, on a made-up machine (paths, times, backups and network a
 | **Network** | a local [Cerberus](https://github.com/fas0ftware) dashboard (`/api/summary`) | devices online, risky ports, decoy touches, alert level |
 | **DNS filter** | [Pythia](https://github.com/fas0ftware/pythia)'s status file | blocking or paused, queries and blocks in 24 h, upstream health; "stopped" when the file is more than 3 minutes old |
 | **Laptop security** | Aegis's status file (`python -m aegis --save`) | score, and the checks that fail or warn; a failing *high* check (firewall off, disk not encrypted, security updates waiting) is a problem, other failures are warnings; a warning when the last audit is more than 2 days old. Only titles and one-line summaries are read, never Aegis's details or fix commands |
-| **Laptop events** | Themis's status file (`themis scan --save`, every 5 minutes from its timer) | the last 24 hours of failed logins, sudo misuse, SSH, brute force, new USB devices (a new *keyboard* is BadUSB) and services that ran for the first time; high events are problems, medium ones a warning, a warning when Themis has not written for 30 minutes. Event texts are capped again on reading |
+| **Laptop events** | Themis's status file (`themis scan --save`, every 5 minutes from its timer) | the last 24 hours of failed logins, sudo misuse, SSH, brute force, new USB devices (a new *keyboard* is BadUSB) and services that ran for the first time, a USB device copying one you trusted (Themis 0.4, with its own task); high events are problems, medium ones a warning, a warning when Themis has not written for 30 minutes. Event texts are capped again on reading. The panel also shows how many USB devices you trusted (`themis trust`) |
 | **Laptop health** | Hestia's status file (`hestia check --save`, every 15 minutes from its timer) | disk space and I/O errors, temperatures, battery wear, wireless-device batteries, memory, load, failed system and user services, a pending restart: a *bad* check is a problem, a *warn* one a warning, under the check's own title; a warning when Hestia has not written for an hour. At most five details per check are read, capped |
 | **Notifications** | Iris's status file (its service rewrites it every minute) | messages in 24 hours and what happened to them (sent, held for the morning digest, stored only), the newest titles; messages that could not be delivered are a warning, and so is a status file that stopped changing |
 | **Commits** | [Chronos](https://github.com/fas0ftware/chronos)'s status file (`chronos status --save`, every 30 minutes from its timer) | the commit streak and the longest one, commits on each of the last 7 days, this week against last week with the three busiest projects, the weekly goal (Chronos 0.4+); a note in the evening while today has no commit yet (Chronos opens the Iris task for that itself), a warning when the file is more than 90 minutes old. Counts and project names only, never commit messages |

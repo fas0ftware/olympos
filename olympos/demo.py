@@ -141,7 +141,7 @@ def snapshot(now: datetime | None = None) -> dict:
                   {"id": "services", "title": "Services", "status": "ok", "summary": "no failed services",
                    "details": []}]}
     themis = {"version": "0.1.0", "time": _iso(now, minutes=3), "verdict": "alert", "level": "high",
-              "counts": {"info": 0, "low": 2, "medium": 3, "high": 1, "critical": 0}, "known_usb": 7,
+              "counts": {"info": 0, "low": 2, "medium": 3, "high": 1, "critical": 0}, "known_usb": 7, "trusted_usb": 3,
               "known_services": 118, "age_s": 180,
               "recent": [{"time": _iso(now, minutes=50), "kind": "usb_keyboard", "severity": "high",
                           "message": "A new USB device that types like a keyboard was plugged in: unnamed device "
