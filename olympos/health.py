@@ -114,7 +114,8 @@ def backups(items: list[dict], max_age_hours: float, check_max_age_days: float, 
         elif age > max_age_hours:
             out.append(Finding("bad", "backup", repo, f"last good backup is {human_age(age)} old"))
         if last.get("ok") and last.get("warnings"):
-            out.append(Finding("info", "backup", repo, f"{last['warnings']} file(s) could not be read in the last backup"))
+            out.append(Finding("info", "backup", repo, f"{last['warnings']} file(s) could not be read in the last backup "
+                               "(names: journalctl --user -u mnemosyne-backup -g warning)"))
         cage = _age_hours(check.get("time"), now)
         if check and not check.get("ok"):
             out.append(Finding("bad", "backup", repo, f"verification found problems: {check.get('error') or ''}".strip()))

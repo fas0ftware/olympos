@@ -231,6 +231,16 @@ def test_backup_health():
     assert ("bad", "last good backup is 2 days old") in texts
     assert any(lvl == "warn" and "verified" in t for lvl, t in texts)
     assert health.backups([], 3, 3, NOW, True)[0].level == "bad"
+
+
+def test_backup_warnings_point_to_the_log():
+    good = {"time": iso(hours=1), "ok": True, "warnings": 2}
+    items = [{"repo": "/a", "last_backup": good, "last_good_backup": good, "last_check": {"time": iso(hours=5), "ok": True}}]
+    [f] = health.backups(items, 3, 3, NOW, True)
+    assert f.level == "info"
+    assert f.text.startswith("2 file(s) could not be read")
+    # the status file never names files, so the finding says where the names are
+    assert "journalctl --user -u mnemosyne-backup" in f.text
     assert health.backups([], 3, 3, NOW, False) == []
 
 
