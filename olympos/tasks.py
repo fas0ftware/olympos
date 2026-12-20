@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import urllib.request
 
 from .config import local_url
@@ -121,7 +122,7 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
         if "not pushed" in text:
             return task(f"project:{_slug(subj)}:push", t(f"Push {subj}", f"{subj}: push et"),
                         t(f"{text}.", f"{_num(text)} commit GitHub'a gönderilmedi."),
-                        f"git -C '{paths[subj]}' push" if subj in paths else "git push")
+                        f"git -C {shlex.quote(paths[subj])} push" if subj in paths else "git push")
         return task(f"project:{_slug(subj)}:{_slug(text)}", f"{subj}: {text}", priority="default")
     if area == "github":
         if "CI is failing" in text:
@@ -134,15 +135,16 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
         if "not installed" in text:
             return task(f"service:{_slug(name)}", t(f"Install {name}", f"{name} kurulu değil"),
                         t("A unit Olympos watches is missing.", "Olympos'un izlediği bir birim eksik."),
-                        f"systemctl --user status {name}", "default")
+                        f"systemctl --user status {shlex.quote(name)}", "default")
         return task(f"service:{_slug(name)}", t(f"{name} is not working", f"{name} çalışmıyor"),
-                    text, f"systemctl --user status {name}; journalctl --user -u {name.removesuffix('.timer')} -n 30",
+                    text, f"systemctl --user status {shlex.quote(name)}; "
+                    f"journalctl --user -u {shlex.quote(name.removesuffix('.timer'))} -n 30",
                     urgent)
     if area == "backup":
         if "not verified" in text:
             return task(f"backup:{_slug(subj)}:check", t("Verify the backups", "Yedekleri doğrula"),
                         t("Read back a part of the data.", "Verinin bir kısmını geri okuyup kontrol et."),
-                        f"mnemosyne --repo {subj} check --read-data-subset 10")
+                        f"mnemosyne --repo {shlex.quote(subj)} check --read-data-subset 10")
         return task(f"backup:{_slug(subj)}", t("Backup is not working", "Yedekleme çalışmıyor"),
                     t(f"{subj}: {text}. Is the disk plugged in and mounted?",
                       f"{subj}: {text}. Disk takılı ve bağlı mı?"),
@@ -204,7 +206,7 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
             return task(f"disk:{_slug(subj)}:mount", t(f"Mount {subj}", f"{subj} bağlı değil"),
                         t("Plug the disk in or mount it: the backups need it.", "Diski tak ya da bağla: yedekler ona yazıyor."))
         return task(f"disk:{_slug(subj)}:full", t(f"Free space on {subj}", f"{subj} üzerinde yer aç"), text,
-                    f"du -xh --max-depth=1 {subj} | sort -h | tail", urgent)
+                    f"du -xh --max-depth=1 {shlex.quote(subj)} | sort -h | tail", urgent)
     if area == "site":
         return task(f"site:{_slug(subj)}", t(f"{subj} is down", f"{subj} erişilemiyor"), text, priority="high")
     return task(f"{_slug(area)}:{_slug(subj)}:{_slug(text)}", f"{subj}: {text}", priority=urgent)
@@ -214,7 +216,7 @@ def from_findings(findings: list[dict], lang: str = "en", projects: list[dict] |
     """Every warn/bad finding as a task; duplicates (same id) merge, highest priority wins.
     `projects` (the snapshot's) gives the folder for a push command."""
     t = _T(lang)
-    paths = {p["name"]: p["path"] for p in projects or [] if p.get("path") and "'" not in p["path"]}
+    paths = {p["name"]: p["path"] for p in projects or [] if p.get("path")}
     order = ("min", "low", "default", "high", "urgent")
     out: dict[str, dict] = {}
     for f in findings:
