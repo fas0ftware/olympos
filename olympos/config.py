@@ -6,6 +6,7 @@ import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 STAGES = ("idea", "active", "maintained", "paused", "archived")
 
@@ -56,6 +57,24 @@ class Settings:
     tasks_lang: str = "en"              # language of the task texts: en | tr
 
 
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def local_url(url: str, https_ok: bool = False, need_port: bool = False) -> bool:
+    """http to this machine (or, with https_ok, any https address), judged by the parsed host:
+    a prefix test would let http://127.0.0.1.example.com or http://127.0.0.1:80@example.com through."""
+    try:
+        u = urlsplit(url)
+        port = u.port
+    except ValueError:
+        return False
+    if u.username is not None or u.password is not None or not u.hostname:
+        return False
+    if https_ok and u.scheme == "https":
+        return True
+    return u.scheme == "http" and u.hostname in LOOPBACK_HOSTS and (port is not None or not need_port)
+
+
 def default_path() -> Path:
     env = os.environ.get("OLYMPOS_CONFIG")
     if env:
@@ -96,7 +115,7 @@ def parse(raw: dict) -> Settings:
     s.check_max_age_days = float(b.get("check_max_age_days", s.check_max_age_days))
     c = raw.get("cerberus", {})
     s.cerberus_url = str(c.get("url", "")).rstrip("/")
-    if s.cerberus_url and not s.cerberus_url.startswith(("http://127.0.0.1:", "http://localhost:")):
+    if s.cerberus_url and not local_url(s.cerberus_url, need_port=True):
         # It is read without a token, which Cerberus only allows on the machine itself.
         raise ConfigError("cerberus.url must be a local address (http://127.0.0.1:PORT)")
     py = raw.get("pythia", {})
@@ -135,7 +154,7 @@ def parse(raw: dict) -> Settings:
     s.github_cache_seconds = int(g.get("cache_seconds", s.github_cache_seconds))
     tk = raw.get("tasks", {})
     s.tasks_iris = str(tk.get("iris", "")).strip()
-    if s.tasks_iris and not s.tasks_iris.startswith(("http://127.0.0.1", "http://localhost", "https://")):
+    if s.tasks_iris and not local_url(s.tasks_iris, https_ok=True):
         raise ConfigError("tasks.iris must be http://127.0.0.1:<port> (or https)")
     s.tasks_lang = str(tk.get("lang", "en")).strip()
     if s.tasks_lang not in ("en", "tr"):

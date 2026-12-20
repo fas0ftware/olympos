@@ -635,6 +635,25 @@ def test_task_push_refuses_other_machines():
     from olympos import tasks
     with pytest.raises(ValueError):
         tasks.push("http://10.0.0.2:8090", [])
+    for sneaky in ("http://127.0.0.1.example.com:8090", "http://127.0.0.1:80@example.com",
+                   "http://localhost@example.com/", "http://user@127.0.0.1:8090", "ftp://127.0.0.1"):
+        with pytest.raises(ValueError):
+            tasks.push(sneaky, [])
+
+
+def test_local_url_judges_the_host_not_a_prefix():
+    ok = ["http://127.0.0.1:8090", "http://localhost:8470/", "http://[::1]:8090"]
+    assert all(config.local_url(u) for u in ok)
+    assert config.local_url("https://iris.example.com", https_ok=True)
+    assert not config.local_url("https://iris.example.com")
+    assert not config.local_url("http://127.0.0.1", need_port=True)
+    for bad in ("http://127.0.0.1.example.com", "http://127.0.0.1:80@example.com", "http://localhost:x",
+                "http://127.0.0.1:99999", "http://", "127.0.0.1:8090"):
+        assert not config.local_url(bad, https_ok=True), bad
+    with pytest.raises(config.ConfigError):
+        config.parse({"cerberus": {"url": "http://127.0.0.1:80@example.com"}})
+    with pytest.raises(config.ConfigError):
+        config.parse({"tasks": {"iris": "http://localhost.example.com:8090"}})
 
 
 def test_tasks_config():

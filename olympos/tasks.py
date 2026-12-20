@@ -14,6 +14,8 @@ import json
 import re
 import urllib.request
 
+from .config import local_url
+
 LANGS = ("en", "tr")
 
 
@@ -227,12 +229,12 @@ def from_findings(findings: list[dict], lang: str = "en", projects: list[dict] |
 
 def push(base_url: str, tasks: list[dict], source: str = "olympos", timeout: float = 10) -> dict:
     """PUT the whole list to Iris. base_url like http://127.0.0.1:8090 (loopback http, or https)."""
-    if not base_url.startswith(("http://127.0.0.1", "http://localhost", "https://")):
+    if not local_url(base_url, https_ok=True):
         raise ValueError("Iris address must be http://127.0.0.1:<port> or https")
     req = urllib.request.Request(base_url.rstrip("/") + f"/api/tasks/{source}", method="PUT",
                                  data=json.dumps({"tasks": tasks}).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - scheme checked above
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - scheme and host checked above
         return json.loads(resp.read() or b"{}")
 
 
