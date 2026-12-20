@@ -787,3 +787,22 @@ def test_task_ids_stay_put_when_numbers_change():
     a = tasks.from_findings([{"level": "warn", "area": "disk", "subject": "/", "text": "91% full"}])
     b = tasks.from_findings([{"level": "warn", "area": "disk", "subject": "/", "text": "93% full"}])
     assert a[0]["id"] == b[0]["id"] == "disk:x:full"     # Iris updates the task, it does not open a new one
+
+
+def test_aegis_commands_run_from_its_checkout_and_name_the_check():
+    import shlex
+    from olympos import tasks
+    snap = {"projects": [{"name": "aegis", "path": "/home/me/My Code/aegis"}],
+            "aegis": {"open": [{"id": "screen-lock", "title": "Screen lock", "status": "warn", "summary": "off"},
+                               {"id": "browser-updates", "title": "Browser updates", "status": "warn",
+                                "summary": "1 browser update(s) not installed yet"}]}}
+    out = {t["id"]: t for t in tasks.from_snapshot(snap, "tr")}
+    assert shlex.split(out["aegis:screen-lock"]["command"])[:2] == ["cd", "/home/me/My Code/aegis"]
+    assert out["aegis:screen-lock"]["command"].endswith("python3 -m aegis explain screen-lock")
+    b = out["aegis:browser-updates"]
+    assert b["title"] == "Tarayıcıyı yeniden başlat" and b["command"].endswith("explain browser-updates")
+    [k] = tasks.from_findings([{"level": "warn", "area": "security", "subject": "Kernel hardening", "text": "x"}])
+    assert k["command"] == "python3 -m aegis explain kernel"      # no project list: the bare command
+    [odd] = tasks.from_findings([{"level": "warn", "area": "security", "subject": "X", "text": "y",
+                                  "check": "x; rm -rf ~"}])
+    assert odd["command"] == "python3 -m aegis explain"           # a strange id is never pasted in

@@ -46,8 +46,13 @@ def task(id: str, title: str, action: str = "", command: str = "", priority: str
             "link": link, "why": why}
 
 
-def _security(f: dict, t: _T) -> dict | None:
+def _security(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
     subj, text = f["subject"], f["text"]
+
+    def aegis(args: str) -> str:
+        # `python3 -m aegis` only works inside its checkout (it is not installed as a package).
+        where = f"cd {shlex.quote(paths['aegis'])} && " if "aegis" in paths else ""
+        return f"{where}python3 -m aegis {args}"
     if subj == "Firewall":
         return task("aegis:firewall", t("Turn the firewall on", "Güvenlik duvarını aç"),
                     t("Block what comes in, allow what goes out.", "Gelen bağlantıları engelle, gidenlere izin ver."),
@@ -68,7 +73,14 @@ def _security(f: dict, t: _T) -> dict | None:
         return task("aegis:kernel", t("Fix the kernel switches", "Çekirdek ayarlarını düzelt"),
                     t("Aegis shows the exact lines to write to /etc/sysctl.d/ and how to load them.",
                       "Aegis /etc/sysctl.d/ içine yazılacak satırları ve nasıl yükleneceğini gösteriyor."),
-                    "python3 -m aegis explain kernel", "default", why=text)
+                    aegis("explain kernel"), "default", why=text)
+    if subj == "Browser updates":
+        return task("aegis:browser-updates", t("Restart the browser", "Tarayıcıyı yeniden başlat"),
+                    t("A browser update is downloaded and waits: close every window of the browser once and "
+                      "it is installed (Flatpak browsers: flatpak update).",
+                      "Bir tarayıcı güncellemesi indirildi ve bekliyor: tarayıcının bütün pencerelerini bir kez "
+                      "kapat, güncelleme o zaman kurulur (Flatpak tarayıcılar: flatpak update)."),
+                    aegis("explain browser-updates"), "default", why=text)
     if subj == "Restart after updates":
         return task("aegis:restart", t("Restart the computer", "Bilgisayarı yeniden başlat"),
                     t("Installed updates (often a new kernel) only take effect after a restart.",
@@ -107,10 +119,12 @@ def _security(f: dict, t: _T) -> dict | None:
                         text, priority="high", link="http://127.0.0.1:8093/")
         return task("themis:review", t("Review this laptop's events", "Bilgisayardaki olaylara göz at"),
                     text, priority="low", link="http://127.0.0.1:8093/")
-    # any other Aegis check
+    # any other Aegis check: its own explanation, when the snapshot named the check
+    check = f.get("check", "")
+    explain = aegis(f"explain {check}" if re.fullmatch(r"[a-z0-9-]{1,40}", check or "") else "explain")
     return task(f"aegis:{_slug(subj)}", t(f"Security: {subj}", f"Güvenlik: {subj}"),
-                t("See what to do with: python3 -m aegis explain", "Ne yapılacağını gör: python3 -m aegis explain"),
-                priority="high" if f["level"] == "bad" else "default", why=text)
+                t("Aegis shows why it matters and how to fix it.", "Aegis neden önemli olduğunu ve nasıl düzeltileceğini gösteriyor."),
+                explain, priority="high" if f["level"] == "bad" else "default", why=text)
 
 
 def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
@@ -170,7 +184,7 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
                         priority="low")
         return task(f"dns:{_slug(text)}", f"Pythia: {text}", priority=urgent)
     if area == "security":
-        return _security(f, t)
+        return _security(f, t, paths)
     if area == "health":
         if subj == "Disk errors":
             dev = re.search(r"\b(sd[a-z]|nvme\d+n\d+)\b", text)
@@ -246,5 +260,6 @@ def from_snapshot(snap: dict, lang: str = "en") -> list[dict]:
     findings = list(snap.get("findings") or [])
     for c in (snap.get("aegis") or {}).get("open") or []:
         if c.get("status") == "warn" and c.get("title"):
-            findings.append({"level": "warn", "area": "security", "subject": c["title"], "text": c.get("summary") or ""})
+            findings.append({"level": "warn", "area": "security", "subject": c["title"], "text": c.get("summary") or "",
+                             "check": str(c.get("id") or "")})
     return from_findings(findings, lang, snap.get("projects"))
