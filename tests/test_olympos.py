@@ -600,7 +600,7 @@ def test_findings_become_tasks_with_stable_ids():
                         "weird:thing:odd-times"}, "info is not a task"
     assert out["aegis:firewall"]["priority"] == "high" and "ufw enable" in out["aegis:firewall"]["command"]
     assert out["aegis:firewall"]["title"] == "Güvenlik duvarını aç"
-    assert out["project:olympos:push"]["command"] == "git -C '/src/olympos' push"
+    assert out["project:olympos:push"]["command"] == "git -C /src/olympos push"
     assert out["backup:backup"]["priority"] == "high"
     # Hestia's Mounts check: a missing data drive is urgent
     m = tasks.from_findings([{"level": "bad", "area": "health", "subject": "Mounts",
@@ -731,3 +731,59 @@ def test_a_closed_tab_is_not_an_error():
     h.send_response = h.send_header = lambda *a, **k: None
     h.end_headers = lambda: None
     h.send(200, {"ok": True})   # must not raise
+
+
+def test_every_area_gives_a_task_with_a_runnable_command():
+    import shlex
+    from olympos import tasks
+
+    def one(area, subject, text, level="warn", lang="en"):
+        [t] = tasks.from_findings([{"level": level, "area": area, "subject": subject, "text": text}], lang)
+        if t["command"]:
+            shlex.split(t["command"])          # every command parses as shell words
+        return t
+
+    assert one("github", "olympos", "CI is failing on the default branch: test")["id"] == "github:olympos:ci"
+    assert "Ana daldaki CI kırmızı" in one("github", "x", "CI is failing on the default branch: a", lang="tr")["action"]
+    assert one("github", "x", "3 open issue(s)")["id"].startswith("github:x:")
+    t = one("service", "iris.service", "not installed")
+    assert t["title"] == "Install iris.service" and t["command"] == "systemctl --user status iris.service"
+    t = one("service", "themis.timer", "failed", level="bad")
+    assert t["priority"] == "high" and "-u themis -n 30" in t["command"]
+    t = one("backup", "/media/z/My Disk/repo", "not verified for 40 days")
+    assert t["id"].endswith(":check") and "'/media/z/My Disk/repo'" in t["command"]
+    t = one("disk", "/run/media/z/My Disk", "91% full", level="bad")
+    assert t["priority"] == "high" and shlex.split(t["command"])[3] == "/run/media/z/My Disk"
+    assert one("disk", "/run/media/z/Z", "not mounted")["id"] == "disk:run-media-z-z:mount"
+    assert one("network", "Cerberus", "not reachable on 127.0.0.1:8470")["id"] == "network:cerberus-down"
+    assert one("network", "Cerberus", "new device on the network")["priority"] == "high"
+    assert one("dns", "Pythia", "not running yet (no status file)")["priority"] == "low"
+    assert one("dns", "Pythia", "upstream failing", level="bad")["priority"] == "high"
+    t = one("health", "Disk errors", "1 disk(s) reported I/O errors since boot: sda (SSD8): 5 new")
+    assert t["command"] == "sudo smartctl -a /dev/sda"
+    assert one("health", "Disk errors", "errors on an unknown disk")["command"].endswith("/dev/sdX")
+    assert one("health", "Mounts", "/run/media/z/Z is not mounted")["priority"] == "high"
+    assert one("health", "Services", "2 failed", level="bad")["id"] == "health:services"
+    assert one("health", "Battery", "68% of design capacity")["priority"] == "low"
+    assert one("health", "Wireless devices", "mouse at 5%")["id"] == "health:device-batteries"
+    assert one("health", "Hestia", "no check for 3 days")["command"].startswith("systemctl")
+    assert one("health", "Temperature", "92 °C", level="bad")["priority"] == "high"
+    assert one("commits", "Chronos", "status is 2 days old")["id"] == "chronos:status"
+    assert one("notifications", "Iris", "3 undelivered")["command"] == "systemctl --user status iris.service"
+    assert one("site", "FA Software", "HTTP 503", level="bad")["priority"] == "high"
+    for subj, tid in (("Security updates waiting", "aegis:updates"), ("Kernel hardening", "aegis:kernel"),
+                      ("Restart after updates", "aegis:restart"), ("Secure Boot", "aegis:secure-boot"),
+                      ("Disk encryption", "aegis:disk-encryption"), ("SSH server", "aegis:ssh-server")):
+        assert one("security", subj, "x")["id"] == tid
+    assert one("security", "Aegis", "the last audit is 5 days old")["id"] == "aegis:run"
+    assert tasks.from_findings([{"level": "warn", "area": "security", "subject": "Aegis", "text": "fine"}]) == []
+    assert one("security", "Themis", "no scan for 2 days")["id"] == "themis:run"
+    assert one("security", "Themis", "4 failed logins", level="bad")["priority"] == "high"
+    assert one("security", "Themis", "a new service listens")["priority"] == "low"
+
+
+def test_task_ids_stay_put_when_numbers_change():
+    from olympos import tasks
+    a = tasks.from_findings([{"level": "warn", "area": "disk", "subject": "/", "text": "91% full"}])
+    b = tasks.from_findings([{"level": "warn", "area": "disk", "subject": "/", "text": "93% full"}])
+    assert a[0]["id"] == b[0]["id"] == "disk:x:full"     # Iris updates the task, it does not open a new one
