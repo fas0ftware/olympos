@@ -715,3 +715,19 @@ def test_chronos_goal_is_checked(tmp_path):
         f.write_text(json.dumps({**base, "goal": bad}))
         assert systems.chronos(f)["goal"] is None
     assert demo.snapshot(NOW)["chronos"]["goal"]["target"] == 5
+
+
+def test_a_closed_tab_is_not_an_error():
+    from olympos.web_base import App
+
+    class Gone:
+        def write(self, data):
+            raise BrokenPipeError(32, "Broken pipe")
+
+    H = App(Path("."))
+    handler = H.handler(8746)
+    h = handler.__new__(handler)
+    h.wfile = Gone()
+    h.send_response = h.send_header = lambda *a, **k: None
+    h.end_headers = lambda: None
+    h.send(200, {"ok": True})   # must not raise
