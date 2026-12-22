@@ -19,3 +19,6 @@ packages = ["olympos"]
 
 [tool.setuptools.package-data]
 olympos = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
