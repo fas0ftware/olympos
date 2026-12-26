@@ -6,8 +6,11 @@ After=network-online.target
 # Edit to where your checkout is (the settings file is found next to it).
 WorkingDirectory=%h/projects/olympos
 ExecStart=/usr/bin/python3 -m olympos serve
-# On a drive that mounts after login, do not add ConditionPathIsDirectory=:
-# a failed condition skips the unit once and systemd never tries again.
+# On a drive that mounts after login (e.g. /run/media/me/Data), let the mount start the service
+# instead of retrying for hours while the drive is away. In [Unit]:
+#   ConditionPathIsDirectory=/run/media/me/Data/projects/olympos
+# and in [Install] (the name comes from: systemd-escape -p --suffix=mount /run/media/me/Data):
+#   WantedBy=default.target run-media-me-Data.mount
 Restart=always
 RestartSec=20
 Nice=10
