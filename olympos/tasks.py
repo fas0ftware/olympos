@@ -191,6 +191,12 @@ def _one(f: dict, t: _T, paths: dict[str, str]) -> dict | None:
             return task("health:disk-errors", t("Check the disk that had errors", "Hata veren diski kontrol et"),
                         t(f"{text}.", f"{text}. Önce kabloyu/bağlantıyı kontrol et."),
                         f"sudo smartctl -a /dev/{dev.group(1)}" if dev else "sudo smartctl -a /dev/sdX")
+        if subj == "Mounts" and "marked dirty" in text and "not mounted" not in text:   # Hestia 0.8
+            return task("health:dirty-drive", t("Repair the drive before the next restart",
+                                                "Yeniden başlatmadan önce diski onar"),
+                        t(f"{text}.", f"{text}. Disk şu an çalışıyor ama NTFS hatalı işaretli: bir sonraki açılışta "
+                          "bağlanmayabilir. Kalıcı çözüm Windows'ta chkdsk /f; ntfsfix -d yalnızca geçici çözüm."),
+                        "lsblk -f", "high")
         if subj == "Mounts":
             return task("health:mounts", t("A drive is not mounted", "Bir disk bağlı değil"),
                         t(f"{text}. Plug it in; if it still will not mount, check the filesystem "

@@ -607,6 +607,13 @@ def test_findings_become_tasks_with_stable_ids():
                               "text": "/run/media/me/Z: not mounted"}], "tr")[0]
     assert (m["id"], m["priority"], m["command"]) == ("health:mounts", "high", "lsblk -f")
     assert m["title"] == "Bir disk bağlı değil" and m["action"].startswith("/run/media/me/Z: not mounted. Diski tak")
+    # Hestia 0.8: mounted but dirty is its own task; a missing drive in the same text wins
+    dirty = {"level": "warn", "area": "health", "subject": "Mounts",
+             "text": "/run/media/me/Z: mounted, but marked dirty: it will probably not mount after the next restart"}
+    d = tasks.from_findings([dirty], "tr")[0]
+    assert (d["id"], d["priority"]) == ("health:dirty-drive", "high") and "chkdsk" in d["action"]
+    both = {**dirty, "text": "/mnt/a: not mounted; " + dirty["text"]}
+    assert tasks.from_findings([both], "tr")[0]["id"] == "health:mounts"
     # Themis 0.4: a device copying a trusted one gets its own task
     lk = tasks.from_findings([{"level": "bad", "area": "security", "subject": "Themis",
                                "text": 'A USB device with the same ids as your trusted "desk keyboard" but another '
